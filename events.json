@@ -1,6 +1,6 @@
 {
  "from": "2015-01-01T00:00Z",
- "to": "2026-12-19T23:00Z",
+ "to": "2026-12-20T23:00Z",
  "gust_thresholds": {
   "00390SF": 17.2,
   "00700WS": 28.7,
@@ -229,12 +229,45 @@
   "90150SE": 20.8,
   "90200MS": 20.8,
   "91180SF": 17.2,
-  "91210WS": 21.0,
+  "91210WS": 21.1,
   "91350PG": 20.8,
   "91510MS": 17.2,
   "91950PG": 20.8
  },
  "events": [
+  {
+   "id": "2026-12-20-rain",
+   "types": [
+    "rain",
+    "snow"
+   ],
+   "start": "2026-12-20T09:00Z",
+   "end": "2026-12-20T23:00Z",
+   "hours": 15,
+   "days": [
+    "2026-12-20",
+    "2026-12-21"
+   ],
+   "peak": "2026-12-20T18:00Z",
+   "rain": {
+    "peak": "2026-12-20T18:00Z",
+    "mean": 40.1,
+    "station": {
+     "value": 69.4,
+     "name": "Salurn",
+     "name_it": "Salorno"
+    }
+   },
+   "snow": {
+    "peak": "2026-12-20T18:00Z",
+    "stations": 15,
+    "station": {
+     "value": 52.1,
+     "name": "Pfunders Stutzenalm",
+     "name_it": "Fundres Malga Stutzen"
+    }
+   }
+  },
   {
    "id": "2026-11-26-snow",
    "types": [
