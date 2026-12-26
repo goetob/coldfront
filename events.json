@@ -1,6 +1,6 @@
 {
  "from": "2015-01-01T00:00Z",
- "to": "2026-12-24T23:00Z",
+ "to": "2026-12-25T23:00Z",
  "gust_thresholds": {
   "00390SF": 17.2,
   "00700WS": 28.7,
@@ -78,9 +78,9 @@
   "33500MS": 17.2,
   "33550PG": 20.8,
   "34150PG": 20.8,
-  "34200WS": 28.6,
+  "34200WS": 28.7,
   "34500MS": 20.8,
-  "35100WS": 22.7,
+  "35100WS": 22.8,
   "35205SF": 17.2,
   "35850PG": 20.8,
   "36250PG": 20.8,
@@ -123,7 +123,7 @@
   "61050PG": 20.8,
   "61300MS": 17.2,
   "61690SF": 17.2,
-  "61720WS": 24.6,
+  "61720WS": 24.7,
   "61750PG": 20.8,
   "62270SF": 17.2,
   "62600MS": 17.2,
@@ -225,7 +225,7 @@
   "89940GW": 20.8,
   "89940PG": 20.8,
   "89950SE": 20.8,
-  "90005SF": 19.5,
+  "90005SF": 19.6,
   "90150SE": 20.8,
   "90200MS": 20.8,
   "91180SF": 17.2,
@@ -239,27 +239,37 @@
    "id": "2026-12-24-storm",
    "types": [
     "storm",
-    "snow"
+    "snow",
+    "rain"
    ],
    "start": "2026-12-24T14:00Z",
-   "end": "2026-12-24T23:00Z",
-   "hours": 10,
+   "end": "2026-12-25T21:00Z",
+   "hours": 32,
    "days": [
     "2026-12-24",
     "2026-12-25"
    ],
-   "peak": "2026-12-24T14:00Z",
+   "peak": "2026-12-25T14:00Z",
+   "rain": {
+    "peak": "2026-12-25T12:00Z",
+    "mean": 20.5,
+    "station": {
+     "value": 67.3,
+     "name": "Prettau",
+     "name_it": "Predoi"
+    }
+   },
    "storm": {
-    "peak": "2026-12-24T14:00Z",
-    "stations": 6,
+    "peak": "2026-12-25T14:00Z",
+    "stations": 12,
     "station": {
      "value": 37.2,
      "name": "Trafoi Zaufenkofel",
      "name_it": "Trafoi Zaufenkofel"
     },
-    "reach": "mountains",
+    "reach": "valleys",
     "summit": {
-     "stations": 2,
+     "stations": 6,
      "station": {
       "value": 37.2,
       "name": "Trafoi Zaufenkofel",
@@ -269,25 +279,25 @@
     "slope": {
      "stations": 5,
      "station": {
-      "value": 25.4,
+      "value": 27.1,
       "name": "Proveis Samerberg",
       "name_it": "Proves Alpe di Brez"
      }
     },
     "valley": {
-     "stations": 0,
+     "stations": 3,
      "station": {
-      "value": 16.2,
-      "name": "Taufers i.M.",
-      "name_it": "Tubre"
+      "value": 23.4,
+      "name": "Franzensfeste Grasstein",
+      "name_it": "Fortezza Le Cave"
      }
     }
    },
    "snow": {
-    "peak": "2026-12-24T22:00Z",
-    "stations": 8,
+    "peak": "2026-12-25T09:00Z",
+    "stations": 12,
     "station": {
-     "value": 51.0,
+     "value": 63.3,
      "name": "Pfunders Stutzenalm",
      "name_it": "Fundres Malga Stutzen"
     }
@@ -4007,19 +4017,17 @@
    }
   },
   {
-   "id": "2022-04-09-storm",
+   "id": "2022-04-10-cold",
    "types": [
-    "storm",
     "cold"
    ],
-   "start": "2022-04-09T14:00Z",
+   "start": "2022-04-09T22:00Z",
    "end": "2022-04-10T14:00Z",
-   "hours": 25,
+   "hours": 17,
    "days": [
-    "2022-04-09",
     "2022-04-10"
    ],
-   "peak": "2022-04-09T14:00Z",
+   "peak": "2022-04-10T07:00Z",
    "cold": {
     "peak": "2022-04-10T07:00Z",
     "median": -7.9,
@@ -4027,40 +4035,6 @@
      "value": -11.2,
      "name": "Pfelders Rauhjoch",
      "name_it": "Monte Scabro di Plan"
-    }
-   },
-   "storm": {
-    "peak": "2022-04-09T14:00Z",
-    "stations": 5,
-    "station": {
-     "value": 27.2,
-     "name": "Pfunders Dannelspitz",
-     "name_it": "Fundres Punta di Dan"
-    },
-    "reach": "mountains",
-    "summit": {
-     "stations": 2,
-     "station": {
-      "value": 27.2,
-      "name": "Pfunders Dannelspitz",
-      "name_it": "Fundres Punta di Dan"
-     }
-    },
-    "slope": {
-     "stations": 2,
-     "station": {
-      "value": 20.3,
-      "name": "Pens Tramintal",
-      "name_it": "Pennes Val Tramin"
-     }
-    },
-    "valley": {
-     "stations": 2,
-     "station": {
-      "value": 22.5,
-      "name": "Pfelders",
-      "name_it": "Plan"
-     }
     }
    }
   },
@@ -7719,7 +7693,7 @@
    ],
    "peak": "2018-01-21T13:00Z",
    "storm": {
-    "peak": "2018-01-21T10:00Z",
+    "peak": "2018-01-21T12:00Z",
     "stations": 5,
     "station": {
      "value": 41.6,
@@ -7843,7 +7817,7 @@
     },
     "reach": "mountains",
     "summit": {
-     "stations": 3,
+     "stations": 2,
      "station": {
       "value": 29.1,
       "name": "Jaufenkamm",
