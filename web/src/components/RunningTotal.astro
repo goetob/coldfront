@@ -6,7 +6,7 @@ import { tr, type Lang } from "../lib/i18n";
 
 interface Props { y: YearData; lang: Lang }
 const { y: data, lang } = Astro.props;
-const W = 560, H = 300, padL = 40, padR = 84, top = 12, bottom = 24;
+const W = 560, H = 300, padL = 50, padR = 104, top = 12, bottom = 24;
 const { norm, [String(data.year)]: mine, ...rest } = data.cumulative;
 const end = (s: [number, number][]) => s.at(-1)![1];
 const max = Math.ceil(Math.max(...Object.values(data.cumulative).map(end)) / 250) * 250;
