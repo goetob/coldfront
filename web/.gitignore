@@ -9,4 +9,5 @@ src/data/detected.json
 src/data/runs.json
 src/data/stations.json
 src/data/stations/
+src/data/years/
 public/archive/

@@ -1,0 +1,249 @@
+---
+// The year in review: one page per complete year, from build_year.py.
+import Page from "../components/Page.astro";
+import Legend from "../components/Legend.astro";
+import YearChart from "../components/YearChart.astro";
+import Columns from "../components/Columns.astro";
+import RunningTotal from "../components/RunningTotal.astro";
+import { href, num } from "../lib/atlas";
+import { archive, stationList } from "../lib/archive";
+import { cap, signed } from "../lib/climate";
+import { detected, eventSpan, eventTitle } from "../lib/detected";
+import { KINDS, kindNames } from "../lib/kenntage";
+import { locale, path, stationName, tr, type Lang } from "../lib/i18n";
+import { dayMonth, monthName, monthNotes, yearLede, years, type Count, type Top, type YearData } from "../lib/year";
+
+interface Props { lang: Lang; y: YearData }
+const { lang, y } = Astro.props;
+const { total: T, network: net, extremes: E, kenntage: K } = y;
+const title = tr(lang, `Das Jahr ${y.year}`, `L’anno ${y.year}`);
+const period = y.period.join("–");
+const n = (v: number | null | undefined, d = 1) => num(v, d, lang);
+const pct = (v: number) => `${n(v, 0)}${tr(lang, " %", "%")}`;
+
+// Links only to pages that exist: the archive keeps the last 90 days.
+const dayPages = new Set(archive.days.map((d) => d.date));
+const stationPages = new Set(stationList.map((s) => s.code));
+const dayLink = (d: string) => (dayPages.has(d) ? href(path(lang, "day", d)) : null);
+const stationLink = (c: string) => (stationPages.has(c) ? href(path(lang, "station", c)) : null);
+
+const months = y.months.filter((m) => m.t_anom != null);
+const warmest = months.reduce((a, b) => (b.t_anom! > a.t_anom! ? b : a));
+const coldest = months.reduce((a, b) => (b.t_anom! < a.t_anom! ? b : a));
+const hot = K.most.hd?.[0];
+
+const facts: [string, Top, string, number][] = [
+  [tr(lang, "Höchste Temperatur", "Temperatura massima"), E.tmax, "°C", 1],
+  [tr(lang, "Tiefste Temperatur", "Temperatura minima"), E.tmin, "°C", 1],
+  [tr(lang, "Wärmste Nacht (Tiefstwert)", "Notte più calda (minima)"), E.night, "°C", 1],
+  [tr(lang, "Meister Niederschlag an einem Tag", "Più precipitazioni in un giorno"), E.n, "mm", 1],
+  [tr(lang, "Stärkste Böe", "Raffica più forte"), E.gust, "m/s", 1],
+  [tr(lang, "Höchste Schneedecke am Abend", "Massima altezza neve la sera"), E.snow, "cm", 0],
+];
+/** One entry per station with the days it reached the value. */
+const byStation = (t: NonNullable<Top>) => [...new Set(t.at.map((a) => a.code))].map((c) => {
+  const hits = t.at.filter((a) => a.code === c);
+  return { s: hits[0], days: hits.map((h) => h.date) };
+});
+const events = detected.filter((e) => e.days[0].startsWith(String(y.year))).sort((a, b) => a.start.localeCompare(b.start));
+const at = years.findIndex((o) => o.year === y.year);
+const newer = years[at - 1], older = years[at + 1];
+const mapSrc = (name: string) => href(`/archive/year/${name}.webp`);
+const mean = (c: Count) => tr(lang, `Mittel ${n(c.mean)}`, `media ${n(c.mean)}`);
+// For the line under the chart that names the day under the pointer.
+const readout = { d: y.days.dates.map((d) => dayMonth(d, lang)), lo: y.days.tmin, hi: y.days.tmax, a: y.days.tmean_anom, n: y.days.n };
+---
+<Page lang={lang} title={title}
+      description={tr(lang,
+        `Jahresrückblick ${y.year} für Südtirol aus den Messstationen: Temperatur und Niederschlag Tag für Tag, Monate, Rekorde und Karten.`,
+        `Il ${y.year} in Alto Adige dalle stazioni di misura: temperatura e precipitazioni giorno per giorno, mesi, record e mappe.`)}
+      alternates={{ de: path("de", "year", String(y.year)), it: path("it", "year", String(y.year)) }}
+      crumbs={[[path(lang, "archive"), tr(lang, "Archiv", "Archivio")]]}>
+  <section class="measure intro">
+    <h1 class="page-title">{title}</h1>
+    <p class="lede">{yearLede(y, lang)}</p>
+  </section>
+
+  <section class="year-figures-wrap">
+    <dl class="year-figures">
+      <div><dt>{tr(lang, "Temperatur", "Temperatura")}</dt><dd>{signed(T.t_anom, lang)}</dd>
+        <p>{tr(lang, `gegenüber ${period}`, `rispetto al ${period}`)}</p></div>
+      <div><dt>{tr(lang, "Niederschlag", "Precipitazioni")}</dt><dd>{n(T.n, 0)} mm</dd>
+        <p>{tr(lang, `${pct(T.n_pct)} von normal`, `${pct(T.n_pct)} della norma`)}</p></div>
+      <div><dt>{tr(lang, "Tage wärmer als normal", "Giorni più caldi della norma")}</dt><dd>{y.above}</dd>
+        <p>{tr(lang, `von ${y.days.dates.length}`, `su ${y.days.dates.length}`)}</p></div>
+      {hot && <div><dt>{tr(lang, "Hitzetage in", "Giorni di canicola a")} {stationName(hot, lang)}</dt><dd>{hot.n}</dd>
+        <p>{mean(hot)}{hot.record && tr(lang, `, so viele wie nie seit ${T.first}`, `, mai così tanti dal ${T.first}`)}</p></div>}
+    </dl>
+  </section>
+
+  <section class="year-section">
+    <h2>{tr(lang, "Tag für Tag", "Giorno per giorno")}</h2>
+    <p class="measure">{tr(lang,
+      `An ${y.ranks.warm} Tagen war es so warm wie an diesem Datum noch nie seit ${T.first}, an ${y.ranks.cold} so kalt wie noch nie. Die längste Trockenzeit dauerte ${net.dry?.days ?? 0} Tage${net.dry ? `, vom ${dayMonth(net.dry.from, lang)} bis ${dayMonth(net.dry.to, lang)}` : ""}.`,
+      `In ${y.ranks.warm} giorni ha fatto caldo come mai in quella data dal ${T.first}, in ${y.ranks.cold} freddo come mai. Il periodo asciutto più lungo è durato ${net.dry?.days ?? 0} giorni${net.dry ? `, dal ${dayMonth(net.dry.from, lang)} al ${dayMonth(net.dry.to, lang)}` : ""}.`)}</p>
+    <ul class="year-key">
+      <li><i class="k-warm" />{tr(lang, "Tiefst- bis Höchstwert, Tag wärmer als normal", "Dalla minima alla massima, giorno più caldo della norma")}</li>
+      <li><i class="k-cold" />{tr(lang, "kälter als normal", "più freddo della norma")}</li>
+      <li><i class="k-normal" />{tr(lang, "normaler Bereich", "intervallo normale")}</li>
+      <li><i class="k-all" />{tr(lang, `Spanne ${T.first}–${y.year - 1}`, `estremi ${T.first}–${y.year - 1}`)}</li>
+    </ul>
+    <div class="year-days" data-days={JSON.stringify(readout)} data-locale={locale(lang)} data-words={JSON.stringify(tr(lang, ["bis", "gegenüber normal"], ["a", "rispetto alla norma"]))}>
+      <YearChart y={y} lang={lang} />
+      <YearChart y={y} lang={lang} narrow />
+      <p class="note year-readout" aria-live="off">{tr(lang, "Mittel der Stationen. Mit dem Zeiger oder Finger über das Diagramm fahren, um einen Tag abzulesen.", "Media delle stazioni. Passare con il puntatore o il dito sul grafico per leggere un giorno.")}</p>
+    </div>
+  </section>
+
+  <section class="year-section">
+    <h2>{tr(lang, "Die Monate", "I mesi")}</h2>
+    <p class="measure">{tr(lang,
+      `Am weitesten über normal lag der ${monthName(warmest.month, lang)} mit ${signed(warmest.t_anom, lang)}, am weitesten darunter der ${monthName(coldest.month, lang)} mit ${signed(coldest.t_anom, lang)}.`,
+      `Il mese più sopra la norma è stato ${monthName(warmest.month, lang)} con ${signed(warmest.t_anom, lang)}, quello più sotto ${monthName(coldest.month, lang)} con ${signed(coldest.t_anom, lang)}.`)}</p>
+    <ol class="month-grid">
+      {y.months.map((m) => {
+        const map = `${y.year}-${String(m.month).padStart(2, "0")}-tanom`;
+        return (
+          <li>
+            {y.maps.includes(map) && <img src={mapSrc(`${map}-s`)} width="640" height="413" loading="lazy"
+              alt={`${monthName(m.month, lang)}: ${tr(lang, "Temperatur gegenüber normal", "temperatura rispetto alla norma")}`} />}
+            <h3>{cap(monthName(m.month, lang))}</h3>
+            {m.t_anom != null && <p><span class={m.t_anom >= 0 ? "warm" : "cold"}>{signed(m.t_anom, lang)}</span> · {n(m.n, 0)} mm ({pct(m.n_pct!)})</p>}
+            {monthNotes(m, lang).map((t) => <p class="tag">{tr(lang, `${t} seit ${T.first}`, `${t} dal ${T.first}`)}</p>)}
+          </li>
+        );
+      })}
+    </ol>
+    <div class="year-legend">
+      <Legend legend={y.legend.month} unit="K" title={tr(lang, "Monatsmittel gegenüber normal", "Media mensile rispetto alla norma")} />
+    </div>
+  </section>
+
+  <section class="year-section">
+    <h2>{tr(lang, "Die Karten des Jahres", "Le mappe dell’anno")}</h2>
+    <div class="year-pair">
+      {y.maps.includes(`${y.year}-tanom`) && <figure>
+        <figcaption><h3>{tr(lang, "Temperatur gegenüber normal", "Temperatura rispetto alla norma")}</h3></figcaption>
+        <img src={mapSrc(`${y.year}-tanom`)} width="1690" height="1090" loading="lazy" alt={tr(lang, `Jahresmittel ${y.year} gegenüber ${period}`, `Media annua ${y.year} rispetto al ${period}`)} />
+        <Legend legend={y.legend.tanom} unit="K" title={tr(lang, "Jahresmittel gegenüber normal", "Media annua rispetto alla norma")} />
+      </figure>}
+      {y.maps.includes(`${y.year}-nsum`) && <figure>
+        <figcaption><h3>{tr(lang, "Niederschlag", "Precipitazioni")}</h3></figcaption>
+        <img src={mapSrc(`${y.year}-nsum`)} width="1690" height="1090" loading="lazy" alt={tr(lang, `Niederschlagssumme ${y.year}`, `Precipitazioni totali ${y.year}`)} />
+        <Legend legend={y.legend.nsum} unit="mm" title={tr(lang, "Jahressumme", "Totale annuo")} open />
+      </figure>}
+    </div>
+  </section>
+
+  <section class="year-section">
+    <h2>{tr(lang, `Im Vergleich seit ${T.first}`, `Il confronto dal ${T.first}`)}</h2>
+    <div class="year-pair">
+      <figure>
+        <figcaption><h3>{tr(lang, "Jahresmittel der Temperatur", "Temperatura media annua")}</h3>
+          <p class="note">{tr(lang, `Abweichung vom Mittel ${period} in Grad`, `Scarto dalla media ${period} in gradi`)}</p></figcaption>
+        <Columns tone="temperature" summary={y.years.map((v) => `${v.year} ${signed(v.t_anom, lang)}`).join(", ")}
+          columns={y.years.map((v) => ({ name: String(v.year), value: v.t_anom, label: signed(Number(v.t_anom.toFixed(1)) || 0, lang).replace(" K", ""), title: `${v.year}: ${signed(v.t_anom, lang, 2)}`, strong: v.year === y.year }))} />
+      </figure>
+      <figure>
+        <figcaption><h3>{tr(lang, "Niederschlag im Jahr", "Precipitazioni annue")}</h3>
+          <p class="note">{tr(lang, "Millimeter im Mittel der Stationen", "Millimetri in media sulle stazioni")}</p></figcaption>
+        <Columns tone="rain" summary={y.years.map((v) => `${v.year} ${n(v.n, 0)} mm`).join(", ")}
+          columns={y.years.map((v) => ({ name: String(v.year), value: v.n, label: v.n.toFixed(0), title: `${v.year}: ${n(v.n, 0)} mm, ${pct(v.n_pct)}`, strong: v.year === y.year }))} />
+      </figure>
+      <figure>
+        <figcaption><h3>{tr(lang, "Niederschlag aufsummiert", "Precipitazioni cumulate")}</h3>
+          <p class="note">{tr(lang, `Millimeter seit Jahresbeginn; grau die Jahre ${T.first}–${y.year - 1}, gestrichelt normal`, `Millimetri da inizio anno; in grigio gli anni ${T.first}–${y.year - 1}, tratteggiata la norma`)}</p></figcaption>
+        <RunningTotal y={y} lang={lang} />
+      </figure>
+      <figure>
+        <figcaption><h3>{tr(lang, "Niederschlag je Monat", "Precipitazioni mensili")}</h3>
+          <p class="note">{tr(lang, "Prozent des normalen Monatsniederschlags", "Percentuale delle precipitazioni mensili normali")}</p></figcaption>
+        <Columns tone="rain" base={100} baseLabel={tr(lang, "normal", "norma")} summary={months.map((m) => `${monthName(m.month, lang)} ${pct(m.n_pct!)}`).join(", ")}
+          columns={y.months.map((m) => ({ name: monthName(m.month, lang, "short").replace(".", ""), value: m.n_pct ?? null, label: n(m.n_pct, 0), title: `${monthName(m.month, lang)}: ${n(m.n, 0)} mm, ${tr(lang, "normal", "norma")} ${n(m.n_norm, 0)} mm` }))} />
+      </figure>
+    </div>
+  </section>
+
+  <section class="year-section year-columns">
+    <div>
+      <h2>{tr(lang, "Spitzenwerte", "Valori estremi")}</h2>
+      <dl class="year-extremes">
+        {facts.filter(([, t]) => t).map(([label, t, unit, d]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd><b>{n(t!.value, d)} {unit}</b>
+              {byStation(t!).map(({ s, days }) => (
+                <span>{stationLink(s.code) ? <a href={stationLink(s.code)!}>{stationName(s, lang)}</a> : stationName(s, lang)}, {days.map((x, i) => <>{i > 0 && tr(lang, " und ", " e ")}{dayLink(x) ? <a href={dayLink(x)!}>{dayMonth(x, lang)}</a> : dayMonth(x, lang)}</>)}</span>
+              ))}</dd>
+          </div>
+        ))}
+        {y.sunniest && <div>
+          <dt>{tr(lang, "Meiste Sonne im Jahr", "Più sole nell’anno")}</dt>
+          <dd><b>{n(y.sunniest.value, 0)} {tr(lang, "Stunden", "ore")}</b>
+            <span>{stationLink(y.sunniest.code) ? <a href={stationLink(y.sunniest.code)!}>{stationName(y.sunniest, lang)}</a> : stationName(y.sunniest, lang)}</span></dd>
+        </div>}
+      </dl>
+    </div>
+    <div>
+      <h2>{tr(lang, "Ereignisse", "Eventi")}</h2>
+      {events.length ? <ol class="year-events">
+        {events.map((e) => <li><span>{eventSpan(e, lang).replace(` ${y.year}`, "")}</span> <a href={href(`${path(lang, "events")}#${e.id}`)}>{eventTitle(e, lang)}</a></li>)}
+      </ol> : <p>{tr(lang, "Keine erkannt.", "Nessuno riconosciuto.")}</p>}
+    </div>
+  </section>
+
+  <section class="year-section">
+    <h2>{tr(lang, "Hitze und Frost", "Caldo e gelo")}</h2>
+    <p class="measure">{tr(lang, `Tage in den größeren Orten und das Mittel ${period}. Ein Stern heißt: so viele wie in keinem Jahr seit ${T.first}.`, `Giorni nei centri maggiori e media ${period}. L’asterisco indica il numero più alto dal ${T.first}.`)}
+      {" "}<a href={href(path(lang, "kenntage"))}>{tr(lang, "Alle Stationen und Jahre", "Tutte le stazioni e gli anni")}</a></p>
+    <div class="kenntage-scroll">
+      <table class="kenntage-table year-towns">
+        <thead><tr><th>{tr(lang, "Station", "Stazione")}</th>{KINDS.map((k) => <th title={kindNames[lang][k].rule}>{cap(kindNames[lang][k].many)}</th>)}</tr></thead>
+        <tbody>
+          {K.towns.map((s) => (
+            <tr><td>{stationLink(s.code) ? <a href={stationLink(s.code)!}>{stationName(s, lang)}</a> : stationName(s, lang)} <span>{s.alt.toLocaleString(locale(lang))} m</span></td>
+              {KINDS.map((k) => <td><b>{s[k].n ?? "–"}{s[k].record && "*"}</b> <span>{n(s[k].mean)}</span></td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="measure year-method">
+    <h2>{tr(lang, "So ist gerechnet", "Come si calcola")}</h2>
+    <p>{tr(lang,
+      `Mittel aus ${y.stations.t} Stationen für die Temperatur und ${y.stations.n} für den Niederschlag. Jede Station wird mit ihrem eigenen Normalwert ${period} verglichen, damit neue oder ausgefallene Stationen das Ergebnis nicht verschieben. Die Reihe beginnt ${T.first} und ist damit kürzer als die üblichen 30 Jahre; „seit ${T.first}“ ist also kein Jahrhundertrekord. Das Jahr ${y.year} ist in den Normalwerten ${y.period[1] >= y.year ? "selbst enthalten" : "nicht enthalten"}.`,
+      `Medie da ${y.stations.t} stazioni per la temperatura e ${y.stations.n} per le precipitazioni. Ogni stazione è confrontata con la propria norma ${period}, così stazioni nuove o mancanti non spostano il risultato. La serie inizia nel ${T.first} ed è quindi più corta dei consueti 30 anni: «dal ${T.first}» non è un record secolare. Il ${y.year} ${y.period[1] >= y.year ? "è compreso" : "non è compreso"} nei valori normali.`)}</p>
+    <nav class="day-nav">
+      {older && <a href={href(path(lang, "year", String(older.year)))}>← {older.year}</a>}
+      {newer && <a href={href(path(lang, "year", String(newer.year)))}>{newer.year} →</a>}
+    </nav>
+  </section>
+</Page>
+
+<script>
+  // Names the day under the pointer below the chart.
+  for (const box of document.querySelectorAll<HTMLElement>(".year-days")) {
+    const d = JSON.parse(box.dataset.days!) as { d: string[]; lo: (number | null)[]; hi: (number | null)[]; a: (number | null)[]; n: (number | null)[] };
+    const [to, against] = JSON.parse(box.dataset.words!) as string[];
+    const out = box.querySelector<HTMLElement>(".year-readout")!;
+    const f = new Intl.NumberFormat(box.dataset.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const s = new Intl.NumberFormat(box.dataset.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+    for (const svg of box.querySelectorAll<SVGSVGElement>("svg")) {
+      const left = Number(svg.dataset.left), step = Number(svg.dataset.step), width = Number(svg.dataset.width);
+      const cursor = svg.querySelector(".cursor")!;
+      const show = (e: PointerEvent) => {
+        const r = svg.getBoundingClientRect();
+        const i = Math.max(0, Math.min(d.d.length - 1, Math.floor(((e.clientX - r.left) / r.width * width - left) / step)));
+        const x = String(left + step * (i + 0.5));
+        cursor.setAttribute("x1", x);
+        cursor.setAttribute("x2", x);
+        const parts = [d.lo[i] != null && d.hi[i] != null && `${f.format(d.lo[i]!)} ${to} ${f.format(d.hi[i]!)} °C`,
+          d.a[i] != null && `${s.format(d.a[i]!)} K ${against}`, d.n[i] != null && `${f.format(d.n[i]!)} mm`];
+        out.textContent = `${d.d[i]}: ${parts.filter(Boolean).join(" · ")}`;
+      };
+      svg.addEventListener("pointermove", show);
+      svg.addEventListener("pointerdown", show);
+    }
+  }
+</script>

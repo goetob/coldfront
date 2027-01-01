@@ -16,6 +16,7 @@ scripts/render_maps.py    Interpolation + Karten -> web/public/maps/<set>/, web/
 scripts/freeze_day.py     abgeschlossene Tage und Monate -> Parquet auf dem Branch data
 scripts/build_normals.py  Archiv -> Normalwerte je Station und Kalendertag (normals/ auf data)
 scripts/build_archive.py  Archiv -> Tageskarten (90 Tage), Anomalien, Stationsverläufe, web/src/data/archive.json
+scripts/build_year.py     Archiv -> Jahresrückblick je abgeschlossenem Jahr, web/src/data/years/
 scripts/prepare_geo.py    Geländemodell + Landesgrenze -> data/geo/  (einmalig)
 scripts/meteo/            API-Client, Zeitlogik, Plausibilitätsprüfung, Stundenaggregation,
                           Archivlayout (archive.py), Normalwerte und Einordnungen (climate.py)
@@ -163,6 +164,24 @@ wie lang das Archiv auch wird.
 
 Ein angeklickter Stations-Tooltip im Kartenbetrachter verlinkt auf die Stationsseite.
 
+## Jahresrückblick
+
+`build_year.py` baut für jedes abgeschlossene Jahr ab 2026 eine Seite (`/jahr/2026/`, `/it/anno/2026/`);
+die Seite für ein neues Jahr entsteht von selbst, sobald dessen 31. Dezember archiviert ist. Sie zeigt jeden Tag
+gegen Normalbereich und bisherige Spanne, Monate und Jahre im Vergleich, Karten, Spitzenwerte, Kenntage
+und Ereignisse.
+
+- **Rang:** unter den Jahren bis zum gezeigten, spätere Jahre ändern ihn nicht. Jahr oder Monat zählen mit
+  Landeswerten an mindestens 90 % der Tage.
+- **Temperatur:** Mittel der Tagesabweichungen der Stationen von ihrem Normalwert, wie bei den Archivtagen.
+- **Niederschlag:** je Tag das Verhältnis der meldenden Stationen zu ihren eigenen Normalwerten, mal dem
+  Normalwert des ganzen Netzes. So verschiebt ein verändertes Messnetz die Summe nicht; sie weicht deshalb
+  leicht vom einfachen Stationsmittel der Archivtage ab.
+- **Schneehöhe:** der höchste Abendwert statt des Tageshöchstwerts, denn manche Sensoren zeigen für
+  Stunden zu viel (Pfelders Grünboden am 19. November 2026: von 0 auf 171 cm in drei Stunden).
+- **Karten:** Stationen mit Werten an mindestens 90 % der Tage, beim Niederschlag 97 %. Sie liegen im
+  Actions-Cache und werden nur neu gezeichnet, wenn sich die Zahlen dahinter ändern.
+
 ## Live-Karte
 
 Im Live-Modus (Standard beim Öffnen der Startseite) holt der Browser die neuesten
@@ -218,7 +237,7 @@ jetzigen Regeln sind es im Jahr etwa 7 Stürme, 8 Temperaturstürze, 6 Neuschnee
 ## Sprachen
 
 Die Seite ist zweisprachig: Deutsch an der Wurzel, Italienisch unter `/it/`
-(`/it/eventi/`, `/it/archivio/`, `/it/stazioni/`). Jede Seite verlinkt oben rechts
+(`/it/eventi/`, `/it/archivio/`, `/it/stazioni/`, `/it/anno/`). Jede Seite verlinkt oben rechts
 auf ihre Fassung in der anderen Sprache und nennt beide per `hreflang`.
 
 - Routen und kleine Helfer in `web/src/lib/i18n.ts`; die Seiten selbst liegen als
