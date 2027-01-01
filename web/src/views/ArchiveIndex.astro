@@ -5,6 +5,7 @@ import { archive, dayShort } from "../lib/archive";
 import { eventTitle, eventsOn } from "../lib/detected";
 import { locale, path, tr, type Lang } from "../lib/i18n";
 import { rankText, signed } from "../lib/climate";
+import { years } from "../lib/year";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -28,6 +29,7 @@ const title = tr(lang, "Archiv", "Archivio");
         ` Dazu die Abweichung des Tagesmittels vom Normalwert der Jahre ${archive.normals.period.join("–")} und Rekorde gegenüber allen Jahren seit ${archive.normals.period[0]}.`,
         ` Inoltre lo scarto della media giornaliera dalla norma degli anni ${archive.normals.period.join("–")} e i record rispetto a tutti gli anni dal ${archive.normals.period[0]}.`)}
       {" "}<a href={href(path(lang, "kenntage"))}>{tr(lang, "Tropennächte, Hitze-, Frost- und Eistage je Jahr und Station", "Notti tropicali, giorni di canicola, di gelo e di ghiaccio per anno e stazione")}</a></p>
+    {years.length > 0 && <p>{tr(lang, "Jahresrückblick", "Il riepilogo dell’anno")}: {years.map((y, i) => <>{i > 0 && ", "}<a href={href(path(lang, "year", String(y.year)))}>{y.year}</a></>)}</p>}
   </section>
   {months.map((m) => (
     <section class="archive-month">

@@ -1,0 +1,33 @@
+---
+// Columns from a baseline, up or down, with the value on each: months or years.
+// Values are differences from the baseline; `label` is what is written.
+import type { Lang } from "../lib/i18n";
+
+export type Column = { name: string; value: number | null; label: string; title: string; strong?: boolean };
+interface Props { columns: Column[]; base?: number; tone: "temperature" | "rain"; baseLabel?: string; summary: string; lang?: Lang }
+const { columns, base = 0, tone, baseLabel, summary } = Astro.props;
+const W = 560, H = 210, top = 20, bottom = 24, side = 4;
+const vals = columns.map((c) => c.value).filter((v): v is number => v != null);
+const hi = Math.max(base, ...vals), lo = Math.min(base, ...vals);
+// Room for the value under the lowest column.
+const floor = lo < base ? 16 : 0;
+const y = (v: number) => top + (H - top - bottom - floor) * (1 - (v - lo) / (hi - lo || 1));
+const step = (W - 2 * side) / columns.length, w = Math.min(30, step * 0.66);
+const x = (i: number) => side + step * (i + 0.5);
+const shape = (i: number, v: number) => {
+  const a = y(base), b = y(v), r = Math.min(3, Math.abs(a - b)), s = v >= base ? 1 : -1, l = x(i) - w / 2;
+  return `M${l},${a}V${b + s * r}Q${l},${b} ${l + r},${b}H${l + w - r}Q${l + w},${b} ${l + w},${b + s * r}V${a}Z`;
+};
+---
+<svg class:list={["columns", tone]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+  {columns.map((c, i) => (
+    <g>
+      <title>{c.title}</title>
+      <rect class="hit" x={x(i) - step / 2} width={step} y="0" height={H} />
+      {c.value != null && <path class:list={[c.value >= base ? "up" : "down", c.strong === false && "quiet"]} d={shape(i, c.value)} />}
+      {c.value != null && <text class:list={["value", c.strong && "strong"]} x={x(i)} y={c.value >= base ? y(c.value) - 5 : y(c.value) + 14} text-anchor="middle">{c.label}</text>}
+      <text class:list={["name", c.strong && "strong"]} x={x(i)} y={H - 5} text-anchor="middle">{c.name}</text>
+    </g>
+  ))}
+  <line class="zero" x1={side} x2={W - side} y1={y(base)} y2={y(base)}>{baseLabel && <title>{baseLabel}</title>}</line>
+</svg>

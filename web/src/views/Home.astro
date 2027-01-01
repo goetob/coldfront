@@ -1,4 +1,5 @@
 ---
+import { years } from "../lib/year";
 import Page from "../components/Page.astro";
 import Trace from "../components/Trace.astro";
 import Legend from "../components/Legend.astro";
@@ -214,6 +215,9 @@ const N = hours.length;
 
     <section class="events measure">
       <h2>{tr(lang, "Rückblick", "Guardare indietro")}</h2>
+      {years[0] && <p><a href={href(path(lang, "year", String(years[0].year)))}>{tr(lang, `Das Jahr ${years[0].year}`, `L’anno ${years[0].year}`)}</a>: {tr(lang,
+        "Temperatur und Niederschlag Tag für Tag, die Monate, Rekorde und Karten.",
+        "temperatura e precipitazioni giorno per giorno, i mesi, i record e le mappe.")}</p>}
       {lang === "de" ? <>
         <p><a href={href(path(lang, "archive"))}>Archiv</a>: Tageskarten der letzten Wochen mit höchster und tiefster Temperatur und Niederschlag.</p>
         <p><a href={href(path(lang, "stations"))}>Stationen</a>: jede Messstation mit ihren Werten der letzten 7 und 30 Tage.</p>

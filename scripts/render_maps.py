@@ -230,8 +230,8 @@ class Renderer:
             self.overlay(ax, stations_xy, small)
             self.save(fig, var, stamp, small)
 
-    def banded(self, field, stations_xy, var, stamp, levels, colors, clear_below=None, lines=None):
-        """A banded field without thumbnail. With len(levels) == len(colors) - 1 the
+    def banded(self, field, stations_xy, var, stamp, levels, colors, clear_below=None, lines=None, small=False):
+        """A banded field in one size, full or thumbnail. With len(levels) == len(colors) - 1 the
         levels are inner bounds and both ends are open; otherwise the bands start at
         levels[0], and with clear_below the paper shows through under it."""
         inner = len(levels) == len(colors) - 1
@@ -242,14 +242,14 @@ class Renderer:
         if clear_below is not None:
             rgb = np.where((field < clear_below)[..., None], np.array(to_rgb(PAPER)), rgb)
         img = self.base(rgb)
-        fig, ax = self.figure(img)
+        fig, ax = self.figure(img, small)
         if lines:
             smooth = np.where(self.t.inside, gaussian_filter(field, 2.5), np.nan)
             fx, fy = self.t.centers
             if np.nanmin(smooth) < max(lines) and np.nanmax(smooth) > min(lines):
                 ax.contour(fx, fy, smooth, levels=lines, colors=INK, linewidths=0.6, alpha=0.6)
-        self.overlay(ax, stations_xy)
-        self.save(fig, var, stamp)
+        self.overlay(ax, stations_xy, small)
+        self.save(fig, var, stamp, small)
 
     def clouds(self, cover, snow, tex, day, stations_xy, stamp):
         """Satellite clouds over the land; cloud-free snow is part of the land, under the relief."""

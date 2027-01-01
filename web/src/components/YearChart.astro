@@ -1,0 +1,88 @@
+---
+// The year day by day, mean of the stations: lowest to highest value as a bar,
+// warm where the day's mean was above normal and cool below; behind it the
+// normal range and the range of all years before. Precipitation underneath.
+import { num } from "../lib/atlas";
+import { dayMonth, monthName, type YearData } from "../lib/year";
+import { tr, type Lang } from "../lib/i18n";
+
+interface Props { y: YearData; lang: Lang; narrow?: boolean }
+const { y: data, lang, narrow = false } = Astro.props;
+const { days, network } = data;
+const n = days.dates.length;
+const W = narrow ? 420 : 1200, padL = narrow ? 30 : 40, padR = 6, top = 26, tH = narrow ? 250 : 340, gap = 36, pH = narrow ? 70 : 90;
+const pTop = top + tH + gap, H = pTop + pH + 24;
+const step = (W - padL - padR) / n;
+const x = (i: number) => padL + step * i;
+const all = [...days.tmin, ...days.tmax, ...days.lo, ...days.hi].filter((v): v is number => v != null);
+const lo = Math.floor(Math.min(...all) / 5) * 5, hi = Math.ceil(Math.max(...all) / 5) * 5;
+const yT = (v: number) => top + tH * (1 - (v - lo) / (hi - lo));
+const pMax = Math.ceil(Math.max(10, ...days.n.map((v) => v ?? 0)) / 10) * 10;
+const yP = (v: number) => pTop + pH * (1 - v / pMax);
+const ticks: number[] = [];
+for (let t = Math.ceil(lo / 10) * 10; t <= hi; t += 10) ticks.push(t);
+
+/** Stepped outline between two series, over the days that have both. */
+const f = (v: number) => v.toFixed(1);
+const area = (a: (number | null)[], b: (number | null)[]) => {
+  const runs: number[][] = [];
+  a.forEach((v, i) => {
+    if (v == null || b[i] == null) return;
+    const last = runs.at(-1);
+    if (last && last.at(-1) === i - 1) last.push(i); else runs.push([i]);
+  });
+  return runs.map((r) =>
+    `M${r.map((i) => `${f(x(i))},${f(yT(a[i]!))}H${f(x(i + 1))}`).join("L")}L${[...r].reverse().map((i) => `${f(x(i + 1))},${f(yT(b[i]!))}H${f(x(i))}`).join("L")}Z`).join("");
+};
+const bars = (warm: boolean) => days.dates.map((_, i) => {
+  const a = days.tmean_anom[i];
+  if (a == null || days.tmin[i] == null || days.tmax[i] == null || (a >= 0) !== warm) return "";
+  const w = Math.max(step * 0.72, 0.6), x0 = x(i) + (step - w) / 2;
+  return `M${x0.toFixed(2)},${f(yT(days.tmax[i]!))}h${w.toFixed(2)}V${f(yT(days.tmin[i]!))}h${(-w).toFixed(2)}Z`;
+}).join("");
+const rain = days.n.map((v, i) => (v ?? 0) < 0.1 ? "" :
+  `M${(x(i) + step * 0.14).toFixed(2)},${f(yP(0))}V${f(yP(v!))}h${(step * 0.72).toFixed(2)}V${f(yP(0))}Z`).join("");
+const starts = days.dates.flatMap((d, i) => (d.endsWith("-01") ? [[i, Number(d.slice(5, 7))] as const] : []));
+
+// Labels on the warmest, coldest and wettest day.
+const mark = (d: string) => days.dates.indexOf(d);
+const anchor = (i: number) => (x(i) < W * 0.2 ? "start" : x(i) > W * 0.8 ? "end" : "middle");
+const iw = mark(network.warmest.date), ic = mark(network.coldest.date), ir = mark(network.wettest.date);
+const marks = [
+  { i: iw, y0: yT(days.tmax[iw] ?? 0), dy: -8, text: `${dayMonth(network.warmest.date, lang)}: ${tr(lang, "wärmster Tag", "giorno più caldo")}` },
+  { i: ic, y0: yT(days.tmin[ic] ?? 0), dy: 17, text: `${dayMonth(network.coldest.date, lang)}: ${tr(lang, "kältester Tag", "giorno più freddo")}` },
+  { i: ir, y0: yP(days.n[ir] ?? 0), dy: -6, text: `${dayMonth(network.wettest.date, lang)}: ${num(network.wettest.value, 0, lang)} mm` },
+];
+const summary = tr(lang,
+  `Temperatur und Niederschlag an jedem Tag des Jahres ${data.year}: ${data.above} von ${n} Tagen waren wärmer als normal; wärmster Tag ${dayMonth(network.warmest.date, lang)}, kältester ${dayMonth(network.coldest.date, lang)}, nassester ${dayMonth(network.wettest.date, lang)}.`,
+  `Temperatura e precipitazioni di ogni giorno del ${data.year}: ${data.above} giorni su ${n} più caldi della norma; giorno più caldo ${dayMonth(network.warmest.date, lang)}, più freddo ${dayMonth(network.coldest.date, lang)}, più piovoso ${dayMonth(network.wettest.date, lang)}.`);
+---
+<svg class:list={["year-chart", narrow ? "narrow" : "wide"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}
+     data-left={padL} data-step={step} data-width={W}>
+  <path class="range-all" d={area(days.hi, days.lo)} />
+  <path class="range-normal" d={area(days.norm_tmax, days.norm_tmin)} />
+  {ticks.map((t) => (
+    <g>
+      <line class={t === 0 ? "zero" : "grid"} x1={padL} x2={W - padR} y1={yT(t)} y2={yT(t)} />
+      <text x={padL - 5} y={yT(t)} text-anchor="end" dominant-baseline="middle">{t}°</text>
+    </g>
+  ))}
+  {starts.map(([i, m]) => (
+    <g>
+      {i > 0 && <line class="month" x1={x(i)} x2={x(i)} y1={top} y2={pTop + pH} />}
+      <text x={x(i) + step * 15} y={H - 6} text-anchor="middle">{narrow ? monthName(m, lang).charAt(0).toUpperCase() : monthName(m, lang)}</text>
+    </g>
+  ))}
+  <path class="day-warm" d={bars(true)} />
+  <path class="day-cold" d={bars(false)} />
+  <line class="zero" x1={padL} x2={W - padR} y1={yP(0)} y2={yP(0)} />
+  <line class="grid" x1={padL} x2={W - padR} y1={yP(pMax / 2)} y2={yP(pMax / 2)} />
+  <text x={padL - 5} y={yP(pMax / 2)} text-anchor="end" dominant-baseline="middle">{pMax / 2}</text>
+  <text x={padL - 5} y={yP(pMax)} text-anchor="end" dominant-baseline="middle">{pMax}</text>
+  <text x={padL} y={pTop - 8}>{tr(lang, "Niederschlag, mm", "Precipitazioni, mm")}</text>
+  <path class="rain" d={rain} />
+  {marks.filter((m) => m.i >= 0).map((m) => (
+    <text class="mark" x={x(m.i) + step / 2} y={m.y0 + m.dy} text-anchor={anchor(m.i)}>{m.text}</text>
+  ))}
+  <line class="cursor" y1={top} y2={pTop + pH} x1="-9" x2="-9" />
+</svg>

@@ -1,0 +1,45 @@
+---
+// Precipitation added up through the year: this year against normal, the years before in grey.
+import { num } from "../lib/atlas";
+import { monthName, type YearData } from "../lib/year";
+import { tr, type Lang } from "../lib/i18n";
+
+interface Props { y: YearData; lang: Lang }
+const { y: data, lang } = Astro.props;
+const W = 560, H = 300, padL = 50, padR = 104, top = 12, bottom = 24;
+const { norm, [String(data.year)]: mine, ...rest } = data.cumulative;
+const end = (s: [number, number][]) => s.at(-1)![1];
+const max = Math.ceil(Math.max(...Object.values(data.cumulative).map(end)) / 250) * 250;
+const days = data.days.dates.length;
+const x = (d: number) => padL + (W - padL - padR) * Math.min(1, d / days);
+const y = (v: number) => top + (H - top - bottom) * (1 - v / max);
+const line = (s: [number, number][]) => [[0, 0], ...s].map(([d, v]) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+const ticks = Array.from({ length: max / 250 + 1 }, (_, i) => i * 250);
+// The two end labels keep a line's height apart.
+const ends = { mine: y(end(mine)), norm: y(end(norm)) };
+if (Math.abs(ends.mine - ends.norm) < 16) {
+  const mid = (ends.mine + ends.norm) / 2, s = ends.mine <= ends.norm ? 1 : -1;
+  ends.mine = mid - s * 8; ends.norm = mid + s * 8;
+}
+const summary = tr(lang,
+  `Niederschlag aufsummiert: ${data.year} ${num(end(mine), 0)} mm, normal ${num(end(norm), 0)} mm.`,
+  `Precipitazioni cumulate: ${data.year} ${num(end(mine), 0, lang)} mm, norma ${num(end(norm), 0, lang)} mm.`);
+---
+<svg class="running" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+  {ticks.map((t) => (
+    <g>
+      <line class={t === 0 ? "zero" : "grid"} x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} />
+      <text x={padL - 5} y={y(t)} text-anchor="end" dominant-baseline="middle">{num(t, 0, lang)}</text>
+    </g>
+  ))}
+  {Array.from({ length: 12 }, (_, m) => (
+    <text x={x((m + 0.5) * days / 12)} y={H - 5} text-anchor="middle">{monthName(m + 1, lang).charAt(0).toUpperCase()}</text>
+  ))}
+  {Object.entries(rest).map(([yr, s]) => (
+    <g><title>{yr}: {num(end(s), 0, lang)} mm</title><polyline class="other-hit" points={line(s)} /><polyline class="other" points={line(s)} /></g>
+  ))}
+  <polyline class="norm" points={line(norm)} />
+  <polyline class="mine" points={line(mine)} />
+  <text class="strong" x={W - padR + 6} y={ends.mine} dominant-baseline="middle">{data.year}: {num(end(mine), 0, lang)}</text>
+  <text x={W - padR + 6} y={ends.norm} dominant-baseline="middle">{tr(lang, "normal", "norma")}: {num(end(norm), 0, lang)}</text>
+</svg>

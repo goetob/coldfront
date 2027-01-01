@@ -66,8 +66,8 @@ jobs:
           path: |
             web/public/archive
             data/processed/archive-days.json
-          key: archive-${{ hashFiles('scripts/render_maps.py', 'scripts/build_archive.py', 'scripts/fields.py', 'scripts/meteo/**/*.py') }}-${{ github.run_id }}
-          restore-keys: archive-${{ hashFiles('scripts/render_maps.py', 'scripts/build_archive.py', 'scripts/fields.py', 'scripts/meteo/**/*.py') }}-
+          key: archive-${{ hashFiles('scripts/render_maps.py', 'scripts/build_archive.py', 'scripts/build_year.py', 'scripts/fields.py', 'scripts/meteo/**/*.py') }}-${{ github.run_id }}
+          restore-keys: archive-${{ hashFiles('scripts/render_maps.py', 'scripts/build_archive.py', 'scripts/build_year.py', 'scripts/fields.py', 'scripts/meteo/**/*.py') }}-
 
       # Event maps only change with their data or the renderer.
       - id: event-cache
@@ -137,6 +137,7 @@ jobs:
         run: |
           if [ -d archive ]; then
             python scripts/build_archive.py
+            python scripts/build_year.py
           else
             echo "No data branch yet, skipping the archive pages"
           fi
