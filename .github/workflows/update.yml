@@ -112,6 +112,9 @@ jobs:
       # station data. Without the secrets the maps simply have no cloud layer.
       - name: Fetch clouds
         continue-on-error: true
+        # The script stops by itself after about 10 minutes, but not when a
+        # connection to EUMETSAT hangs; that must not use up the job's 40 minutes.
+        timeout-minutes: 12
         env:
           EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
           EUMETSAT_CONSUMER_SECRET: ${{ secrets.EUMETSAT_CONSUMER_SECRET }}
